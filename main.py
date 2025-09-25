@@ -58,9 +58,8 @@ def main():
     # ۲. اجرای Apify Actor برای استخراج مشاغل
     apify_client = ApifyClientWrapper(apify_api_token)
     
-    linkedin_actor_id = "hKByXkMQaC5Qt9UMN" # ID مربوط به Linkedin Jobs Scraper
+    linkedin_actor_id = "hKByXkMQaC5Qt9UMN" # حرف l اضافی است
     
-    # ===== این بخش با Indentation صحیح بازنویسی شده است =====
     linkedin_run_input = {
         "urls": [linkedin_search_url],
         "scrapeCompany": True,
@@ -68,7 +67,9 @@ def main():
         "proxyConfiguration": {
             "useApifyProxy": True,
             "apifyProxyGroups": ["RESIDENTIAL"]
-        }
+        },
+        # ===== این خط را برای کاهش سرعت و افزایش پایداری اضافه کنید =====
+        "maxConcurrency": 5 
     }
     
     logging.info(f"در حال اجرای Apify Actor ({linkedin_actor_id}) برای استخراج مشاغل...")
