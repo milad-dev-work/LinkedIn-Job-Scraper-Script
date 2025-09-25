@@ -1,7 +1,8 @@
 from urllib.parse import urlencode
 
 def build_linkedin_url(keyword: str, location_name: str, job_type: str = None, 
-                       experience_level: str = None, work_type: str = None, sort_by: str = "DD") -> str:
+                       experience_level: str = None, work_type: str = None, 
+                       time_posted: str = None, sort_by: str = "DD") -> str: # پارامتر جدید اضافه شد
     """
     یک URL معتبر برای جستجوی مشاغل در لینکدین با پارامترهای مشخص می‌سازد.
 
@@ -11,6 +12,7 @@ def build_linkedin_url(keyword: str, location_name: str, job_type: str = None,
         job_type (str, optional): نوع شغل.
         experience_level (str, optional): سطح تجربه.
         work_type (str, optional): نوع همکاری (حضوری/دورکار).
+        time_posted (str, optional): بازه زمانی ارسال آگهی.
         sort_by (str, optional): نحوه مرتب‌سازی.
 
     Returns:
@@ -28,6 +30,9 @@ def build_linkedin_url(keyword: str, location_name: str, job_type: str = None,
     job_type_map = {"Full-time": "F", "Part-time": "P", "Contract": "C", "Temporary": "T", "Internship": "I"}
     experience_map = {"Internship": "1", "Entry level": "2", "Associate": "3", "Mid-Senior": "4", "Director": "5", "Executive": "6"}
     work_type_map = {"On-site": "1", "Remote": "2", "Hybrid": "3"}
+    # ===== دیکشنری جدید برای فیلتر زمان =====
+    time_posted_map = {"Past 24 hours": "r86400", "Past week": "r604800", "Past month": "r2592000"}
+
 
     # افزودن فیلترهای اختیاری
     if job_type and job_type in job_type_map:
@@ -38,6 +43,10 @@ def build_linkedin_url(keyword: str, location_name: str, job_type: str = None,
 
     if work_type and work_type in work_type_map:
         params["f_WT"] = work_type_map[work_type]
+    
+    # ===== شرط جدید برای اعمال فیلتر زمان =====
+    if time_posted and time_posted in time_posted_map:
+        params["f_TPR"] = time_posted_map[time_posted]
         
     if sort_by:
         params["sortBy"] = sort_by

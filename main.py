@@ -36,6 +36,8 @@ def main():
     parser.add_argument("--job-type", type=str, help="نوع شغل (Full-time, Part-time, Contract, etc.)")
     parser.add_argument("--exp-level", type=str, help="سطح تجربه (Internship, Entry level, etc.)")
     parser.add_argument("--work-type", type=str, help="نوع همکاری (On-site, Remote, Hybrid)")
+    # ===== آرگومان جدید برای فیلتر زمان =====
+    parser.add_argument("--time-posted", type=str, help="بازه زمانی ارسال (Past 24 hours, Past week, Past month)")
     parser.add_argument("--sort-by", type=str, default="DD", help="نحوه مرتب‌سازی (DD=جدیدترین, R=مرتبط‌ترین)")
     parser.add_argument("--count", type=int, default=100, help="حداکثر تعداد مشاغل برای استخراج")
 
@@ -49,10 +51,13 @@ def main():
         job_type=args.job_type,
         experience_level=args.exp_level,
         work_type=args.work_type,
+        time_posted=args.time_posted, # پاس دادن آرگومان جدید
         sort_by=args.sort_by
     )
     logging.info(f"URL ساخته شده: {linkedin_search_url}")
 
+    # ... بقیه کد بدون تغییر باقی می‌ماند ...
+    
     # ۲. اجرای Apify Actor برای استخراج مشاغل
     apify_client = ApifyClientWrapper(apify_api_token)
     
