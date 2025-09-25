@@ -4,10 +4,10 @@ import logging
 from dotenv import load_dotenv
 
 # ایمپورت کردن ماژول‌های کمکی
-from helpers.linkedin_url_builder import build_linkedin_url
-from helpers.apify_client import ApifyClientWrapper
-from helpers.google_sheets_client import GoogleSheetsClient
-from helpers.data_processor import process_contact_data
+from linkedin_url_builder import build_linkedin_url
+from apify_wrapper import ApifyClientWrapper
+from google_sheets_client import GoogleSheetsClient
+from data_processor import process_contact_data
 
 # تنظیمات اولیه لاگ‌گیری برای نمایش بهتر خروجی
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -36,7 +36,6 @@ def main():
     parser.add_argument("--job-type", type=str, help="نوع شغل (Full-time, Part-time, Contract, etc.)")
     parser.add_argument("--exp-level", type=str, help="سطح تجربه (Internship, Entry level, etc.)")
     parser.add_argument("--work-type", type=str, help="نوع همکاری (On-site, Remote, Hybrid)")
-    # ===== آرگومان جدید برای فیلتر زمان =====
     parser.add_argument("--time-posted", type=str, help="بازه زمانی ارسال (Past 24 hours, Past week, Past month)")
     parser.add_argument("--sort-by", type=str, default="DD", help="نحوه مرتب‌سازی (DD=جدیدترین, R=مرتبط‌ترین)")
     parser.add_argument("--count", type=int, default=100, help="حداکثر تعداد مشاغل برای استخراج")
@@ -51,21 +50,25 @@ def main():
         job_type=args.job_type,
         experience_level=args.exp_level,
         work_type=args.work_type,
-        time_posted=args.time_posted, # پاس دادن آرگومان جدید
+        time_posted=args.time_posted,
         sort_by=args.sort_by
     )
     logging.info(f"URL ساخته شده: {linkedin_search_url}")
 
-    # ... بقیه کد بدون تغییر باقی می‌ماند ...
-    
     # ۲. اجرای Apify Actor برای استخراج مشاغل
     apify_client = ApifyClientWrapper(apify_api_token)
     
     linkedin_actor_id = "hKByXkMQaC5Qt9UMN" # ID مربوط به Linkedin Jobs Scraper
+    
+    # ===== این بخش با Indentation صحیح بازنویسی شده است =====
     linkedin_run_input = {
         "urls": [linkedin_search_url],
         "scrapeCompany": True,
-        "count": args.count
+        "count": args.count,
+        "proxyConfiguration": {
+            "useApifyProxy": True,
+            "apifyProxyGroups": ["RESIDENTIAL"]
+        }
     }
     
     logging.info(f"در حال اجرای Apify Actor ({linkedin_actor_id}) برای استخراج مشاغل...")
@@ -81,8 +84,6 @@ def main():
     try:
         sheets_client = GoogleSheetsClient(google_service_account_path, google_sheet_id)
         worksheet = sheets_client.get_worksheet("Sheet1")
-        # ستونی که لینک شغل در آن ذخیره می‌شود (بر اساس فایل JSON، ستون یازدهم است)
-        # ایندکس در gspread از ۱ شروع می‌شود.
         LINK_COLUMN_INDEX = 11 
         existing_links = sheets_client.get_column_values(worksheet, LINK_COLUMN_INDEX)
         logging.info(f"تعداد {len(existing_links)} لینک شغل از Google Sheets خوانده شد.")
@@ -101,7 +102,6 @@ def main():
 
         logging.info(f"در حال پردازش شغل: {job_title}")
 
-        # اگر لینک شغل قبلاً در شیت وجود داشت، از آن عبور کن
         if job_link in existing_links:
             logging.info(f"شغل '{job_title}' قبلاً در شیت موجود است. رد می‌شود.")
             continue
@@ -112,7 +112,7 @@ def main():
         # ۵. استخراج اطلاعات تماس در صورت وجود وب‌سایت
         if company_website:
             logging.info(f"در حال استخراج اطلاعات تماس از وب‌سایت: {company_website}")
-            contact_scraper_actor_id = "2RxbxbuelHKumjdS6" # ID مربوط به Contact Info Scraper
+            contact_scraper_actor_id = "2RxbxbuelHKumjdS6" 
             contact_run_input = {
                 "startUrls": [{"url": company_website, "method": "GET"}],
                 "maxDepth": 2,
@@ -143,14 +143,11 @@ def main():
             contact_info.get('linkedin', ''),
             job.get('link', ''),
             str(job.get('companyAddress', '')),
-            # ستون مربوط به "email sent" خالی می‌ماند
         ]
 
         try:
             sheets_client.append_row(worksheet, new_row)
             logging.info(f"شغل '{job_title}' با موفقیت به Google Sheets اضافه شد.")
-            # لینک جدید را به لیست محلی اضافه کن تا از پردازش مجدد در همین اجرا جلوگیری شود
-            existing_links.add(job_link)
         except Exception as e:
             logging.error(f"خطا در افزودن ردیف به Google Sheets برای شغل '{job_title}': {e}")
 

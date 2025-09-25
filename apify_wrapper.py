@@ -29,11 +29,14 @@ class ApifyClientWrapper:
         """
         try:
             logging.info(f"Starting actor run for {actor_id}...")
-            run = self.client.actor(actor_id).run(run_input=run_input)
+            
+            # ===== تغییر اصلی اینجاست =====
+            # متد صحیح .call() است
+            actor_run = self.client.actor(actor_id).call(run_input=run_input)
             
             # دریافت آیتم‌ها از دیتاست
-            logging.info(f"Fetching dataset items for run {run['id']}...")
-            items = list(self.client.dataset(run['defaultDatasetId']).iterate_items())
+            logging.info(f"Fetching dataset items for run {actor_run['id']}...")
+            items = list(self.client.dataset(actor_run['defaultDatasetId']).iterate_items())
             logging.info(f"Successfully retrieved {len(items)} items.")
             return items
             
